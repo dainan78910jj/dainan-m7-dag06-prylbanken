@@ -10,6 +10,11 @@
 //       Button "Ta bort" med etikett `Ta bort: ${pryl.namn}` → dispatch({ typ: "taBort", id })
 //     och efter listan: <p><strong>Totalt: {formatPris(totalSumma(lan))}</strong></p> samt Button "Töm listan" → dispatch({ typ: "tomma" })
 import type { Lan, LanAction } from "../types.ts";
+import Card from "./Card.tsx";
+import Button from "./Button.tsx";
+import { MIN_DAGAR } from "../utils/lanReducer.ts";
+import { formatPris } from "../utils/format.ts";
+import { totalSumma } from "../utils/lanReducer.ts";
 
 type LanelistaProps = {
   lan: Lan[];
@@ -17,7 +22,64 @@ type LanelistaProps = {
 };
 
 export default function Lanelista({ lan, dispatch }: LanelistaProps) {
-  void lan;
-  void dispatch;
-  return <div>Lanelista kommer här</div>;
+  function handleMinus(id: number, dagar: number) {
+    dispatch({ typ: "andraDagar", id, dagar: dagar - 1 });
+  }
+
+  function handlePlus(id: number, dagar: number) {
+    dispatch({ typ: "andraDagar", id, dagar: dagar + 1 });
+  }
+
+  function handleRemove(id: number) {
+    dispatch({ typ: "taBort", id });
+  }
+
+  if (lan.length === 0) {
+    return (
+      <Card rubrik="Mina lån">
+        <p>Du har inte lånat något än.</p>
+      </Card>
+    );
+  } else {
+    return (
+      <Card rubrik="Mina lån">
+        <ul className="lan">
+          {lan.map(({ pryl, dagar }) => {
+            return (
+              <li key={pryl.id}>
+                <span className="lan__namn">{pryl.namn}</span>
+                <Button
+                  etikett={`Färre dagar: ${pryl.namn}`}
+                  disabled={dagar <= MIN_DAGAR}
+                  onClick={() => handleMinus(pryl.id, dagar)}
+                >
+                  -
+                </Button>
+                <span>{dagar} dagar</span>
+                <Button
+                  etikett={`Fler dagar: ${pryl.namn}`}
+                  onClick={() => handlePlus(pryl.id, dagar)}
+                >
+                  +
+                </Button>
+                <span className="lan__summa">
+                  {formatPris(pryl.prisPerDag * dagar)}
+                </span>
+                <Button
+                  etikett={`Ta bort: ${pryl.namn}`}
+                  onClick={() => handleRemove(pryl.id)}
+                >
+                  Ta bort
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+        <p>
+          <strong>Totalt: {formatPris(totalSumma(lan))}</strong>
+        </p>
+        <Button onClick={() => dispatch({ typ: "tomma" })}>Töm listan</Button>
+      </Card>
+    );
+  }
 }
